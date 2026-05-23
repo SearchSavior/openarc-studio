@@ -169,24 +169,6 @@
       }
     },
     {
-      "id": "Echo9Zulu/Qwen2.5-Microsoft-NextCoder-Soar-Instruct-FUSED-CODER-Fast-11B-int4_asym-awq-ov",
-      "name": "NextCoder Soar 11B FUSED CODER (INT4)",
-      "author": "Echo9Zulu",
-      "category": "llm",
-      "subcategory": null,
-      "description": "Qwen2.5 + Microsoft NextCoder fused coding model, 11B parameters. Optimized for code generation.",
-      "params": "11B",
-      "quantization": "INT4",
-      "tags": ["qwen2.5", "int4", "code", "instruct"],
-      "preset": {
-        "model_type": "llm",
-        "engine": "ovgenai",
-        "device": "GPU",
-        "vlm_type": null,
-        "runtime_config": {}
-      }
-    },
-    {
       "id": "Echo9Zulu/Magistral-Small-2509-Text-Only-int4_asym-awq-ov",
       "name": "Magistral Small 2509 Text-Only (INT4)",
       "author": "Echo9Zulu",

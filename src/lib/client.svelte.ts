@@ -231,15 +231,11 @@ export class OpenArcClient {
     }
   }
 
-  async startDownload(modelName: string, path?: string) {
-    appState.addLog(
-      "v1",
-      `Starting download for model: ${modelName}`,
-      path ? `Path: ${path}` : undefined,
-    );
+  async startDownload(modelName: string) {
+    appState.addLog("v1", `Starting download for model: ${modelName}`);
     try {
       const res = await invoke("start_download", {
-        req: { model_name: modelName, path },
+        req: { model_name: modelName },
       });
       appState.addLog("info", `Download started: ${modelName}`);
       appState.addLog(

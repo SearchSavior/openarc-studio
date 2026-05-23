@@ -14,6 +14,16 @@ export type AppSettings = {
   curatedManifestUrl: string;
 };
 
+function migrateLegacySettings(s: AppSettings, defaults: AppSettings): boolean {
+  let changed = false;
+  const url = s.curatedManifestUrl?.trim();
+  if (!url || !/^https?:\/\//i.test(url)) {
+    s.curatedManifestUrl = defaults.curatedManifestUrl;
+    changed = true;
+  }
+  return changed;
+}
+
 export type LogLevel = "error" | "warn" | "info" | "v1" | "v2" | "v3" | "v4";
 
 export type LogEntry = {
@@ -105,11 +115,16 @@ export const appState = $state({
 
   async loadSettings() {
     if (typeof window !== "undefined") {
+      const defaults = { ...this.settings };
+      let migrated = false;
+
       try {
         const data = await invoke<any>("load_app_settings");
         if (data && data.settings) {
           this.settings = { ...this.settings, ...data.settings };
           this.hasCompletedSetup = data.hasCompletedSetup === true;
+          migrated = migrateLegacySettings(this.settings, defaults);
+          if (migrated) await this.saveSettings();
           return;
         }
       } catch (e) {
@@ -127,6 +142,8 @@ export const appState = $state({
       }
       this.hasCompletedSetup =
         localStorage.getItem("hasCompletedSetup") === "true";
+      migrated = migrateLegacySettings(this.settings, defaults);
+      if (migrated) await this.saveSettings();
     }
   },
 });

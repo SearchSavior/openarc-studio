@@ -50,10 +50,10 @@ let lastFetchedAt = $state<Date | null>(null);
 export const DEFAULT_MANIFEST_URL =
     "https://raw.githubusercontent.com/SearchSavior/openarc-studio/main/curated_manifest_repo.json";
 
-// falls back to bundled default when user hasnt configured a custom url
 function getManifestUrl(): string {
     const custom = appState.settings.curatedManifestUrl?.trim();
-    return custom || DEFAULT_MANIFEST_URL;
+    if (custom && /^https?:\/\//i.test(custom)) return custom;
+    return DEFAULT_MANIFEST_URL;
 }
 
 // category display order in the downloader

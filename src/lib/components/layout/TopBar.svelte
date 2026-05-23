@@ -27,6 +27,7 @@
     } from "@lucide/svelte";
     import { appState } from "$lib/state.svelte.js";
     import { openarc } from "$lib/client.svelte.js";
+    import { formatBytes } from "$lib/audio.js";
     import {
         detectModelType,
         getModelCategory,
@@ -929,9 +930,11 @@
                                             >{download.model_name}</span
                                         >
                                         <span
-                                            class="text-muted-foreground text-xs shrink-0"
-                                            >{download.progress}%</span
+                                            class="text-muted-foreground text-[11px] shrink-0 tabular-nums"
                                         >
+                                            {formatBytes(download.downloaded_size ?? 0)} / {formatBytes(download.total_size ?? 0)}
+                                            <span class="text-muted-foreground/60"> · {download.progress}%</span>
+                                        </span>
                                     </div>
                                     <div
                                         class="h-1.5 w-full bg-muted rounded-full overflow-hidden"

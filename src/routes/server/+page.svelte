@@ -149,8 +149,7 @@
           method: "POST",
           description: "Start downloading a model from Hugging Face.",
           requestBody: [
-              { name: "model_name", type: "string", required: true, description: "Hugging Face repo ID" },
-              { name: "path", type: "string", required: false, description: "Destination directory" }
+              { name: "model_name", type: "string", required: true, description: "Hugging Face repo ID" }
           ],
           responseBody: [
               { name: "status", type: "string", required: true, description: "'success' or 'error'" }

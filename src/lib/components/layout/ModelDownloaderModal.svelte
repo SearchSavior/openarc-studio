@@ -6,6 +6,7 @@
     import { ScrollArea } from "$lib/components/ui/scroll-area";
     import { appState } from "$lib/state.svelte.js";
     import { openarc } from "$lib/client.svelte.js";
+    import { formatBytes } from "$lib/audio.js";
     import {
         Search,
         Download,
@@ -974,8 +975,10 @@
                                         >
                                         <span
                                             class="text-muted-foreground tabular-nums"
-                                            >{currentDownload.progress}%</span
                                         >
+                                            {formatBytes(currentDownload.downloaded_size ?? 0)} / {formatBytes(currentDownload.total_size ?? 0)}
+                                            <span class="text-muted-foreground/60"> · {currentDownload.progress}%</span>
+                                        </span>
                                     </div>
                                     <div
                                         class="w-full h-1.5 bg-muted rounded-full overflow-hidden"

@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "tauri": "WEBKIT_DISABLE_DMABUF_RENDERER=1 tauri"
+    "tauri": "WEBKIT_DISABLE_DMABUF_RENDERER=1 tauri",
+    "preinstall": "node tools/check-package-age.mjs",
+    "postinstall": "node tools/check-package-age.mjs",
+    "pkg-age": "node tools/check-package-age.mjs"
   },
   "license": "MIT",
   "dependencies": {
