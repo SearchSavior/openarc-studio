@@ -112,6 +112,8 @@
                 status: "Ready",
                 path: m.path,
                 hasConfig: m.has_config,
+                hf_author: m.hf_author ?? null,
+                hf_repo: m.hf_repo ?? null,
             };
         }) || [],
     );

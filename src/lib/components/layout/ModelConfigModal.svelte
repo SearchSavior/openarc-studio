@@ -2,7 +2,7 @@
     import * as Dialog from "$lib/components/ui/dialog";
     import { Button } from "$lib/components/ui/button";
     import { Input } from "$lib/components/ui/input";
-    import { Loader2, Settings2, AlertTriangle } from "@lucide/svelte";
+    import { Loader2, Settings2, AlertTriangle, ExternalLink } from "@lucide/svelte";
     import { openarc } from "$lib/client.svelte.js";
     import { appState } from "$lib/state.svelte.js";
     import {
@@ -32,6 +32,15 @@
 
     let modelName = $state("");
     let modelType = $state("");
+    let hfAuthor = $state<string | null>(null);
+    let hfRepo = $state<string | null>(null);
+
+    const hfRepoId = $derived(
+        hfAuthor && hfRepo ? `${hfAuthor}/${hfRepo}` : hfRepo || null,
+    );
+    const hfRepoUrl = $derived(
+        hfRepoId ? `https://huggingface.co/${hfRepoId}` : null,
+    );
 
     $effect(() => {
         if (open && modelInfo) {
@@ -51,6 +60,8 @@
                       )
                     : null);
             modelType = (resolved ?? MODEL_TYPES[0]).label;
+            hfAuthor = modelInfo.hf_author || null;
+            hfRepo = modelInfo.hf_repo || null;
         }
     });
 
@@ -110,6 +121,22 @@
         {/if}
 
         <div class="grid gap-6 py-4">
+            {#if hfRepoId}
+                <div class="grid gap-1.5">
+                    <span class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Source</span>
+                    <a
+                        href={hfRepoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1.5 text-sm font-mono text-foreground hover:text-primary transition-colors w-fit"
+                        title="open on huggingface"
+                    >
+                        {hfRepoId}
+                        <ExternalLink class="w-3 h-3 opacity-60" />
+                    </a>
+                </div>
+            {/if}
+
             <div class="grid gap-2">
                 <label for="name" class="text-sm font-medium">Model Name</label>
                 <Input
@@ -117,6 +144,9 @@
                     bind:value={modelName}
                     placeholder="e.g. Llama-3-8B-Instruct"
                 />
+                {#if hfRepoId}
+                    <span class="text-xs text-muted-foreground">renaming keeps the source repo on record</span>
+                {/if}
             </div>
 
             <div class="grid gap-2">

@@ -2,7 +2,7 @@
 name = "openarc-studio"
 version = "0.1.0"
 description = "OpenArc Studio is a desktop application that provides a GUI for managing an OpenArc instance."
-authors = ["MrElmida"]
+authors = ["MrElmida", "Emerson Tatelbaum"]
 edition = "2024"
 
 [lib]
@@ -24,3 +24,10 @@ uuid = { version = "1", features = ["v4"] }
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

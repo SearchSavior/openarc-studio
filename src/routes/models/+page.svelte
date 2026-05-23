@@ -19,6 +19,7 @@
         Bot,
         CheckCircle2,
         Sparkles,
+        ExternalLink,
     } from "@lucide/svelte";
     import { appState } from "$lib/state.svelte.js";
     import { openarc } from "$lib/client.svelte.js";
@@ -119,6 +120,8 @@
                 numAssistantTokens: m.num_assistant_tokens,
                 assistantConfidenceThreshold: m.assistant_confidence_threshold,
                 runtimeConfig: m.runtime_config,
+                hfAuthor: m.hf_author ?? null,
+                hfRepo: m.hf_repo ?? null,
             };
         }) || [],
     );
@@ -648,6 +651,23 @@
                                                     >
                                                 {/if}
                                             </div>
+                                            {#if model.hfRepo}
+                                                {@const repoId = model.hfAuthor
+                                                    ? `${model.hfAuthor}/${model.hfRepo}`
+                                                    : model.hfRepo}
+                                                <a
+                                                    href={`https://huggingface.co/${repoId}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    onclick={(e) => e.stopPropagation()}
+                                                    class="mt-1 inline-flex items-center gap-1 text-[10px] font-mono text-muted-foreground/80 hover:text-primary px-1.5 py-0.5 rounded border border-border/60 bg-muted/30 hover:bg-muted/50 hover:border-primary/40 transition-colors w-fit max-w-full"
+                                                    title="open on huggingface"
+                                                >
+                                                    <span class="text-[9px] font-bold tracking-wider text-muted-foreground/70 group-hover:text-primary/80">HF</span>
+                                                    <span class="truncate">{repoId}</span>
+                                                    <ExternalLink class="w-2.5 h-2.5 shrink-0 opacity-60" />
+                                                </a>
+                                            {/if}
                                         </div>
 
                                         <div
@@ -842,6 +862,35 @@
                                         </p>
                                     </div>
                                 </div>
+
+                                {#if selectedModel.hfRepo}
+                                    {@const repoId = selectedModel.hfAuthor
+                                        ? `${selectedModel.hfAuthor}/${selectedModel.hfRepo}`
+                                        : selectedModel.hfRepo}
+                                    <div>
+                                        <div
+                                            class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2"
+                                        >
+                                            <ExternalLink class="w-3 h-3" />
+                                            Source
+                                        </div>
+                                        <a
+                                            href={`https://huggingface.co/${repoId}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="flex items-center justify-between gap-2 bg-muted/30 hover:bg-muted/50 p-2.5 rounded-md border border-border/60 transition-colors group"
+                                            title="open on huggingface"
+                                        >
+                                            <span class="text-[11px] font-mono text-foreground/80 group-hover:text-primary truncate">
+                                                {repoId}
+                                            </span>
+                                            <ExternalLink class="w-3 h-3 text-muted-foreground group-hover:text-primary shrink-0" />
+                                        </a>
+                                        <p class="text-[10px] text-muted-foreground/70 mt-1.5 px-0.5">
+                                            preserved across renames
+                                        </p>
+                                    </div>
+                                {/if}
 
                                 <!-- Config form -->
                                 <div class="space-y-3">
