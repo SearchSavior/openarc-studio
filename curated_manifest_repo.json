@@ -2,7 +2,7 @@
   "version": 1,
   "name": "OpenArc Curated Models",
   "description": "Curated and pre-configured OpenVINO models for OpenArc Studio. Each model includes a preset configuration so it loads correctly without manual tuning.",
-  "lastUpdated": "2025-07-25",
+  "lastUpdated": "2026-05-22",
   "categories": [
     {
       "id": "llm",

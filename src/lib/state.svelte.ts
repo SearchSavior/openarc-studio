@@ -81,7 +81,8 @@ export const appState = $state({
     autoScroll: true,
     showVramEstimator: false,
     defaultModelPath: "~/.cache/openarc/models",
-    curatedManifestUrl: "",
+    curatedManifestUrl:
+      "https://raw.githubusercontent.com/SearchSavior/openarc-studio/main/curated_manifest_repo.json",
   } as AppSettings,
 
   async saveSettings() {

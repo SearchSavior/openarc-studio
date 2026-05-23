@@ -49,22 +49,23 @@
 
     const confirmDelete = async () => {
         if (!modelToDelete) return;
+        const target = modelToDelete;
         isDeleting = true;
-        appState.addLog("v1", `Deleting model ${modelToDelete.name}...`);
+        appState.addLog("v1", `Deleting model ${target.name}...`);
         try {
-            await openarc.deleteLocalModel(modelToDelete.path);
+            await openarc.deleteLocalModel(target.path);
             appState.addLog(
                 "info",
-                `Successfully deleted model ${modelToDelete.name}`,
+                `Successfully deleted model ${target.name}`,
             );
             deleteModalOpen = false;
             modelToDelete = null;
-            if (selectedModelId === modelToDelete?.id) selectedModelId = null;
+            if (selectedModelId === target.id) selectedModelId = null;
         } catch (e: any) {
             console.error("Failed to delete model", e);
             appState.addLog(
                 "error",
-                `Failed to delete model ${modelToDelete.name}`,
+                `Failed to delete model ${target.name}`,
                 e.toString(),
             );
         } finally {
@@ -617,18 +618,37 @@
                                                         FAILED
                                                     </span>
                                                 {/if}
-                                                <span
-                                                    class="ml-auto shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border {getArchColor(
-                                                        model.architecture,
-                                                    )} {model.architectureInferred
-                                                        ? 'border-dashed italic'
-                                                        : ''}"
-                                                    title={model.architectureInferred
-                                                        ? "Inferred from model name. Confirm in setup."
-                                                        : undefined}
-                                                >
-                                                    {model.architecture}
-                                                </span>
+                                                <div class="ml-auto flex items-center gap-1.5 shrink-0 min-w-0">
+                                                    {#if model.hfRepo}
+                                                        {@const repoId = model.hfAuthor
+                                                            ? `${model.hfAuthor}/${model.hfRepo}`
+                                                            : model.hfRepo}
+                                                        <a
+                                                            href={`https://huggingface.co/${repoId}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            onclick={(e) => e.stopPropagation()}
+                                                            class="inline-flex items-center gap-1 text-[10px] font-mono text-muted-foreground/80 hover:text-primary px-1.5 py-0.5 rounded border border-border/60 bg-muted/30 hover:bg-muted/50 hover:border-primary/40 transition-colors min-w-0 max-w-[180px]"
+                                                            title="open on huggingface"
+                                                        >
+                                                            <span class="text-[9px] font-bold tracking-wider text-muted-foreground/70">HF</span>
+                                                            <span class="truncate">{repoId}</span>
+                                                            <ExternalLink class="w-2.5 h-2.5 shrink-0 opacity-60" />
+                                                        </a>
+                                                    {/if}
+                                                    <span
+                                                        class="shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border {getArchColor(
+                                                            model.architecture,
+                                                        )} {model.architectureInferred
+                                                            ? 'border-dashed italic'
+                                                            : ''}"
+                                                        title={model.architectureInferred
+                                                            ? "Inferred from model name. Confirm in setup."
+                                                            : undefined}
+                                                    >
+                                                        {model.architecture}
+                                                    </span>
+                                                </div>
                                             </div>
                                             <div
                                                 class="flex items-center gap-1.5 text-[10.5px] text-muted-foreground truncate"
@@ -651,23 +671,6 @@
                                                     >
                                                 {/if}
                                             </div>
-                                            {#if model.hfRepo}
-                                                {@const repoId = model.hfAuthor
-                                                    ? `${model.hfAuthor}/${model.hfRepo}`
-                                                    : model.hfRepo}
-                                                <a
-                                                    href={`https://huggingface.co/${repoId}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    onclick={(e) => e.stopPropagation()}
-                                                    class="mt-1 inline-flex items-center gap-1 text-[10px] font-mono text-muted-foreground/80 hover:text-primary px-1.5 py-0.5 rounded border border-border/60 bg-muted/30 hover:bg-muted/50 hover:border-primary/40 transition-colors w-fit max-w-full"
-                                                    title="open on huggingface"
-                                                >
-                                                    <span class="text-[9px] font-bold tracking-wider text-muted-foreground/70 group-hover:text-primary/80">HF</span>
-                                                    <span class="truncate">{repoId}</span>
-                                                    <ExternalLink class="w-2.5 h-2.5 shrink-0 opacity-60" />
-                                                </a>
-                                            {/if}
                                         </div>
 
                                         <div

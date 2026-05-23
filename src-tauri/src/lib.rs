@@ -373,8 +373,13 @@ async fn update_model_config(
 }
 
 #[tauri::command]
-async fn delete_local_model(model_path: String) -> Result<(), String> {
-    std::fs::remove_dir_all(&model_path).map_err(|e| format!("Failed to delete model directory: {}", e))
+async fn delete_local_model(model_path: String, state: tauri::State<'_, AppState>) -> Result<(), String> {
+    let client_guard = state.client.read().unwrap().clone();
+    if let Some(client) = client_guard.as_ref() {
+        client.delete_local_model(&model_path).await.map_err(|e| e.to_string())
+    } else {
+        Err("Client not initialized".into())
+    }
 }
 
 

@@ -47,7 +47,8 @@ let isLoading = $state(false);
 // cleared on the next successfull fetch
 let loadError = $state<string | null>(null);
 let lastFetchedAt = $state<Date | null>(null);
-const DEFAULT_MANIFEST_URL = "/curated-manifest.json";
+export const DEFAULT_MANIFEST_URL =
+    "https://raw.githubusercontent.com/SearchSavior/openarc-studio/main/curated_manifest_repo.json";
 
 // falls back to bundled default when user hasnt configured a custom url
 function getManifestUrl(): string {
