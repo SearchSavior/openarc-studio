@@ -1,0 +1,89 @@
+name: release
+
+# builds, signs, and publishes a draft release on every vX.Y.Z tag.
+# binaries + latest.json land on the github release; the app's updater reads
+# latest.json from the "latest published" release (drafts are invisible until
+# you publish — that manual step is the review gate / kill switch).
+#
+# SECURITY (shai-hulud hardening):
+#   - GITHUB_TOKEN scoped to contents:write only (below).
+#   - bun blocks dependency lifecycle scripts by default; we keep
+#     trustedDependencies empty, so a poisoned dep can't run code at install.
+#   - no npm publish token exists anywhere in this pipeline.
+#   - action refs below SHOULD be pinned to commit SHAs, not tags. pin with:
+#       gh api repos/actions/checkout/commits/v5 --jq .sha
+#     then replace @v5 with @<sha>. tags are mutable; SHAs are not.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: "--target aarch64-apple-darwin"
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            args: "--target x86_64-apple-darwin"
+          - platform: ubuntu-22.04
+            target: ""
+            args: ""
+          - platform: windows-latest
+            target: ""
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: linux build deps
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            libgtk-3-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf \
+            build-essential \
+            file wget
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      # frozen lockfile = no version drift; bun does not run dep scripts.
+      - run: bun install --frozen-lockfile
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "OpenArc Studio ${{ github.ref_name }}"
+          releaseBody: "Download the installer for your platform below. Existing installs update automatically once this release is published."
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true
+          args: ${{ matrix.args }}

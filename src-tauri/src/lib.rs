@@ -1009,6 +1009,55 @@ async fn read_audio_file(path: String) -> Result<String, String> {
     Ok(base64::engine::general_purpose::STANDARD.encode(&bytes))
 }
 
+// grant the webview microphone/camera access. WebKitGTK keeps getUserMedia off
+// until media-stream is enabled and the permission-request signal is answered;
+// WebView2 leaves PermissionRequested on the default (prompt/deny) state.
+fn enable_webview_media(window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "linux")]
+    {
+        use webkit2gtk::{PermissionRequestExt, SettingsExt, WebViewExt};
+        let result = window.with_webview(|webview| {
+            let wv = webview.inner();
+            if let Some(settings) = WebViewExt::settings(&wv) {
+                settings.set_enable_media_stream(true);
+            }
+            wv.connect_permission_request(|_wv, request| {
+                request.allow();
+                true
+            });
+        });
+        if let Err(e) = result {
+            eprintln!("enable_webview_media (linux) failed: {}", e);
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_STATE_ALLOW;
+        use webview2_com::PermissionRequestedEventHandler;
+        let result = window.with_webview(|webview| unsafe {
+            if let Ok(core) = webview.controller().CoreWebView2() {
+                let mut token = std::mem::zeroed();
+                let _ = core.add_PermissionRequested(
+                    &PermissionRequestedEventHandler::create(Box::new(|_, args| {
+                        if let Some(args) = args {
+                            args.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW)?;
+                        }
+                        Ok(())
+                    })),
+                    &mut token,
+                );
+            }
+        });
+        if let Err(e) = result {
+            eprintln!("enable_webview_media (windows) failed: {}", e);
+        }
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    let _ = window;
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1026,6 +1075,16 @@ pub fn run() {
             let dir = openarc_config_dir(handle)
                 .map_err(|e| format!("openarc_config_dir: {}", e))?;
             app.asset_protocol_scope().allow_directory(&dir, true)?;
+
+            // microphone capture needs native webview tweaks: WebKitGTK and
+            // WebView2 both withhold getUserMedia until the host grants it.
+            if let Some(window) = app
+                .get_webview_window("main")
+                .or_else(|| app.webview_windows().into_values().next())
+            {
+                enable_webview_media(&window);
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

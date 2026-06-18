@@ -22,6 +22,15 @@ tauri-plugin-shell = "2.3.5"
 tokio = { version = "1", features = ["sync", "fs", "io-util"] }
 uuid = { version = "1", features = ["v4"] }
 
+# microphone capture: WebKitGTK gates getUserMedia behind media-stream + a
+# permission-request signal, both flipped natively in setup()
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
+
+# microphone capture: auto-grant the WebView2 PermissionRequested event
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = "0.38"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

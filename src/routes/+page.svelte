@@ -40,8 +40,13 @@
         User as UserIcon,
         AlertCircle,
         CheckCircle2,
+        Volume2,
+        AudioLines,
     } from "@lucide/svelte";
     import { getArchAccent } from "$lib/model-types";
+    import { voiceState } from "$lib/voice.svelte.js";
+    import { chatVoice } from "$lib/chat-voice.svelte.js";
+    import ChatMicButton from "$lib/components/chat/ChatMicButton.svelte";
     import { tick } from "svelte";
     import { marked } from "marked";
     import DOMPurify from "dompurify";
@@ -327,6 +332,8 @@
 
     onMount(() => {
         appState.addLog("info", "Chat page initialized");
+        chatVoice.loadPrefs();
+        void voiceState.refreshProfiles();
     });
 
     $effect(() => {
@@ -588,6 +595,19 @@
         const unlistenDone = await listen("chat-done", () => {
             appState.addLog("v2", "Chat generation completed");
             finish();
+            if (chatVoice.autoPlay && chatVoice.available) {
+                const s = chatStore.sessions.find((x) => x.id === targetId);
+                const m = s?.messages[assistantIdx];
+                if (m && m.role === "assistant") {
+                    const spoken = stripThink(m.content);
+                    if (spoken.trim()) {
+                        void chatVoice.play(
+                            spoken,
+                            msgVoiceKey(m.createdAt, assistantIdx),
+                        );
+                    }
+                }
+            }
         });
 
         try {
@@ -647,6 +667,23 @@
         if (!targetId) return;
         appState.addLog("v1", "Respond-with-AI triggered");
         await runInference(targetId);
+    }
+
+    function insertTranscript(text: string) {
+        const sep = userMessage && !userMessage.endsWith(" ") ? " " : "";
+        userMessage = userMessage + sep + text;
+    }
+
+    function msgVoiceKey(createdAt: number, idx: number): string {
+        return `${createdAt}-${idx}`;
+    }
+
+    function toggleSpeak(content: string, key: string) {
+        if (chatVoice.playingMsgKey === key || chatVoice.synthMsgKey === key) {
+            chatVoice.stop();
+            return;
+        }
+        void chatVoice.play(stripThink(content), key);
     }
 
     async function cancelStream() {
@@ -899,6 +936,14 @@
                                 : 'items-start'}"
                         >
                             {#if msg.role === "assistant"}
+                                {@const vkey = msgVoiceKey(
+                                    msg.createdAt,
+                                    msgIdx,
+                                )}
+                                {@const speaking =
+                                    chatVoice.playingMsgKey === vkey}
+                                {@const synthing =
+                                    chatVoice.synthMsgKey === vkey}
                                 <div class="flex items-center gap-2 mb-1 pl-1">
                                     <span
                                         class="text-xs font-semibold text-muted-foreground"
@@ -915,6 +960,38 @@
                                                     >{msg.tps.toFixed(1)} t/s</span
                                                 >{/if}
                                         </div>
+                                    {/if}
+                                    {#if msg.content.trim()}
+                                        <button
+                                            type="button"
+                                            class="shrink-0 w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-muted disabled:opacity-40 disabled:hover:text-muted-foreground transition-colors {speaking ||
+                                            synthing
+                                                ? 'text-primary'
+                                                : ''}"
+                                            disabled={!chatVoice.available &&
+                                                !speaking &&
+                                                !synthing}
+                                            onclick={() =>
+                                                toggleSpeak(msg.content, vkey)}
+                                            title={chatVoice.available
+                                                ? speaking || synthing
+                                                    ? "Stop playback"
+                                                    : "Play with TTS"
+                                                : "Load a TTS model to enable playback"}
+                                            aria-label="Play message with TTS"
+                                        >
+                                            {#if synthing}
+                                                <Loader2
+                                                    class="w-3 h-3 animate-spin"
+                                                />
+                                            {:else if speaking}
+                                                <Square
+                                                    class="w-3 h-3 fill-current"
+                                                />
+                                            {:else}
+                                                <Volume2 class="w-3 h-3" />
+                                            {/if}
+                                        </button>
                                     {/if}
                                 </div>
                             {/if}
@@ -1186,6 +1263,10 @@
                         <div
                             class="absolute bottom-2 left-2 flex items-center gap-1"
                         >
+                            <ChatMicButton
+                                disabled={isStreaming}
+                                onTranscript={insertTranscript}
+                            />
                             <Button
                                 variant="ghost"
                                 size="icon"
@@ -1382,6 +1463,68 @@
                                     renderMarkdown: v,
                                 })}
                         />
+                    </div>
+
+                    <div class="space-y-2 pt-2 border-t">
+                        <div class="flex items-center gap-2">
+                            <AudioLines class="w-4 h-4 text-primary" />
+                            <span class="text-sm font-medium">Voice output</span>
+                        </div>
+                        {#if chatVoice.available}
+                            <select
+                                aria-label="TTS voice"
+                                value={chatVoice.selectedOption?.id ?? ""}
+                                onchange={(e) =>
+                                    chatVoice.setVoice(
+                                        (e.target as HTMLSelectElement).value ||
+                                            null,
+                                    )}
+                                class="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                            >
+                                {#each chatVoice.voiceGroups as g (g.label)}
+                                    <optgroup label={g.label}>
+                                        {#each g.options as opt (opt.id)}
+                                            <option value={opt.id}
+                                                >{opt.label}</option
+                                            >
+                                        {/each}
+                                    </optgroup>
+                                {/each}
+                            </select>
+                            {#if !chatVoice.cloneCapableModelName}
+                                <p class="text-[11px] text-muted-foreground">
+                                    Load a voice-clone model to use your saved
+                                    voices here.
+                                </p>
+                            {/if}
+                            <div
+                                class="flex items-center justify-between pt-1"
+                            >
+                                <div class="space-y-0.5">
+                                    <label
+                                        for="tts-autoplay"
+                                        class="text-sm font-medium"
+                                        >Auto-play replies</label
+                                    >
+                                    <p
+                                        class="text-[11px] text-muted-foreground"
+                                    >
+                                        Speak each response when it finishes.
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="tts-autoplay"
+                                    checked={chatVoice.autoPlay}
+                                    onCheckedChange={(v) =>
+                                        chatVoice.setAutoPlay(v)}
+                                />
+                            </div>
+                        {:else}
+                            <p class="text-[11px] text-muted-foreground">
+                                No TTS model loaded. Load a Kokoro or Qwen3-TTS
+                                model from the top bar to read replies aloud.
+                            </p>
+                        {/if}
                     </div>
 
                     <div class="space-y-2">

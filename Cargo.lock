@@ -2683,6 +2683,8 @@ dependencies = [
  "tauri-plugin-shell",
  "tokio",
  "uuid",
+ "webkit2gtk",
+ "webview2-com",
 ]
 
 [[package]]
